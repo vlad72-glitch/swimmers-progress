@@ -1,6 +1,6 @@
 // Offline shell for Swimmers Progress.
 // Bump CACHE whenever you change index.html / config.js so phones pick up the new version.
-const CACHE = "swimmers-progress-v1";
+const CACHE = "swimmers-progress-v2";
 const ASSETS = [
   "./",
   "./index.html",

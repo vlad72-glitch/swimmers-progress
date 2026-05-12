@@ -40,6 +40,16 @@ create table if not exists public.swimmer_skills (
   primary key (swimmer_id, skill_id)
 );
 
+-- A running log of free-text notes about a swimmer (newest first in the app).
+create table if not exists public.swimmer_notes (
+  id          bigint generated always as identity primary key,
+  swimmer_id  uuid   not null references public.swimmers(id) on delete cascade,
+  body        text   not null,
+  created_by  uuid   references auth.users(id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists swimmer_notes_swimmer_idx on public.swimmer_notes(swimmer_id, created_at desc);
+
 -- One row per coach, holding the display name shown next to skills they check off.
 -- The app fills this in automatically the first time a coach logs in.
 create table if not exists public.coaches (
@@ -57,6 +67,7 @@ alter table public.levels         enable row level security;
 alter table public.skills         enable row level security;
 alter table public.swimmers       enable row level security;
 alter table public.swimmer_skills enable row level security;
+alter table public.swimmer_notes  enable row level security;
 alter table public.coaches        enable row level security;
 
 drop policy if exists "read levels"         on public.levels;
@@ -67,6 +78,8 @@ drop policy if exists "read swimmers"       on public.swimmers;
 drop policy if exists "write swimmers"      on public.swimmers;
 drop policy if exists "read swimmer_skills" on public.swimmer_skills;
 drop policy if exists "write swimmer_skills"on public.swimmer_skills;
+drop policy if exists "read swimmer_notes"  on public.swimmer_notes;
+drop policy if exists "write swimmer_notes" on public.swimmer_notes;
 drop policy if exists "read coaches"        on public.coaches;
 drop policy if exists "manage own coach"    on public.coaches;
 
@@ -78,6 +91,8 @@ create policy "read swimmers"        on public.swimmers       for select using (
 create policy "write swimmers"       on public.swimmers       for all to authenticated using (true) with check (true);
 create policy "read swimmer_skills"  on public.swimmer_skills for select using (true);
 create policy "write swimmer_skills" on public.swimmer_skills for all to authenticated using (true) with check (true);
+create policy "read swimmer_notes"   on public.swimmer_notes  for select using (true);
+create policy "write swimmer_notes"  on public.swimmer_notes  for all to authenticated using (true) with check (true);
 create policy "read coaches"         on public.coaches        for select using (true);
 create policy "manage own coach"     on public.coaches        for all to authenticated using (auth.uid() = id) with check (auth.uid() = id);
 
@@ -89,6 +104,7 @@ begin
   begin alter publication supabase_realtime add table public.skills;          exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.swimmers;        exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.swimmer_skills;  exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.swimmer_notes;   exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.coaches;         exception when duplicate_object then null; end;
 end $$;
 
