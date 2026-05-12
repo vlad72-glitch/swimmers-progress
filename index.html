@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Swimmers">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0284c7">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Swimmers Progress</title>
+<style>
+  :root{
+    --bg:#f3f6f8; --card:#ffffff; --ink:#13212b; --muted:#5f7280; --line:#e1e8ed;
+    --accent:#0284c7; --accent-ink:#075985; --accent-bg:#e0f2fe;
+    --good:#15803d; --good-bg:#dcfce7; --bad:#dc2626; --bad-bg:#fef2f2; --warn:#b45309;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.45; -webkit-text-size-adjust:100%;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:14px 14px 60px;}
+  header{
+    display:flex;align-items:center;gap:10px;padding:10px 4px 14px;flex-wrap:wrap;
+  }
+  header h1{font-size:1.15rem;margin:0;font-weight:700;display:flex;align-items:center;gap:7px;}
+  header .spacer{flex:1;}
+  .tag{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+    background:var(--accent-bg);color:var(--accent-ink);padding:2px 7px;border-radius:999px;}
+  .tag.muted{background:#eef1f3;color:var(--muted);}
+  button{
+    font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:9px;padding:7px 12px;transition:background .12s,border-color .12s;
+  }
+  button:hover{background:#eef3f6;}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  button.primary:hover{background:#0369a1;}
+  button.good{background:var(--good);border-color:var(--good);color:#fff;}
+  button.good:hover{background:#166534;}
+  button.ghost{background:transparent;border-color:transparent;color:var(--muted);padding:5px 8px;}
+  button.ghost:hover{background:#e9eef1;color:var(--ink);}
+  button.danger{color:var(--bad);border-color:transparent;background:transparent;}
+  button.danger:hover{background:var(--bad-bg);}
+  button:disabled{opacity:.5;cursor:default;}
+  button.small{padding:3px 8px;font-size:.8rem;border-radius:7px;}
+  input,select,textarea{
+    font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px;
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-bg);border-color:var(--accent);}
+  textarea{width:100%;min-height:64px;resize:vertical;}
+  a.link{color:var(--accent);cursor:pointer;text-decoration:none;font-size:.92rem;}
+  a.link:hover{text-decoration:underline;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;
+    box-shadow:0 1px 2px rgba(16,42,58,.04);}
+  .card h2{margin:0 0 2px;font-size:1.15rem;}
+  .row{display:flex;align-items:center;gap:10px;}
+  .row.wrap{flex-wrap:wrap;}
+  .muted{color:var(--muted);}
+  .small{font-size:.85rem;}
+  .tiny{font-size:.78rem;}
+  .stack>*+*{margin-top:10px;}
+  .section-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 4px 8px;}
+  /* swimmer list rows */
+  .swimmer-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;
+    background:#fff;cursor:pointer;margin-bottom:8px;transition:border-color .12s,background .12s;}
+  .swimmer-row:hover{border-color:var(--accent);background:#f8fbfd;}
+  .swimmer-row .nm{font-weight:600;flex:1;}
+  .progress{height:8px;border-radius:999px;background:#e7eef2;overflow:hidden;min-width:64px;flex:1;max-width:160px;}
+  .progress>span{display:block;height:100%;background:var(--accent);}
+  .progress.full>span{background:var(--good);}
+  .pill{font-size:.74rem;font-weight:600;background:#eef3f6;color:var(--muted);padding:2px 8px;border-radius:999px;white-space:nowrap;}
+  /* checklist */
+  .check{display:flex;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);align-items:flex-start;}
+  .check:last-child{border-bottom:none;}
+  .check input[type=checkbox]{width:21px;height:21px;margin:1px 0 0;flex-shrink:0;accent-color:var(--good);}
+  .check .lbl{flex:1;}
+  .check .lbl .meta{font-size:.76rem;color:var(--muted);margin-top:2px;}
+  .check.done .lbl{color:var(--ink);}
+  .editline{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);}
+  .editline:last-child{border-bottom:none;}
+  .editline input{flex:1;}
+  .err{background:var(--bad-bg);color:var(--bad);border:1px solid #f3c2c2;border-radius:9px;padding:8px 10px;font-size:.9rem;margin-top:8px;}
+  .ok{background:var(--good-bg);color:var(--good);border:1px solid #b9e6c6;border-radius:9px;padding:8px 10px;font-size:.9rem;margin-top:8px;}
+  .banner{background:#fff7ed;color:var(--warn);border:1px solid #fcd9a8;border-radius:9px;padding:8px 10px;font-size:.88rem;margin-bottom:12px;}
+  .center{text-align:center;}
+  .empty{text-align:center;color:var(--muted);padding:26px 10px;}
+  hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🏊 Swimmers Progress</h1>
+    <span class="spacer"></span>
+    <span id="who"></span>
+  </header>
+  <div id="app"></div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ---------- tiny DOM helper ----------
+  function h(tag, props){
+    var e = document.createElement(tag);
+    if (props) for (var k in props){
+      var v = props[k];
+      if (v == null || v === false) continue;
+      if (k === "class") e.className = v;
+      else if (k === "html") e.innerHTML = v;
+      else if (k === "style" && typeof v === "object") Object.assign(e.style, v);
+      else if (k.slice(0,2) === "on" && typeof v === "function") e.addEventListener(k.slice(2), v);
+      else if (v === true) e.setAttribute(k, "");
+      else e.setAttribute(k, v);
+    }
+    for (var i=2;i<arguments.length;i++){
+      var kid = arguments[i];
+      (Array.isArray(kid) ? kid : [kid]).forEach(function(c){
+        if (c == null || c === false) return;
+        e.append(c.nodeType ? c : document.createTextNode(String(c)));
+      });
+    }
+    return e;
+  }
+  function clear(node){ while(node.firstChild) node.removeChild(node.firstChild); }
+  function fmtDate(iso){
+    if (!iso) return "";
+    try{ return new Date(iso).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}); }
+    catch(e){ return ""; }
+  }
+  function debounce(fn, ms){ var t; return function(){ clearTimeout(t); t=setTimeout(fn, ms); }; }
+  var APP = document.getElementById("app");
+  var WHO = document.getElementById("who");
+
+  // ---------- config / client ----------
+  var cfg = window.SWIM_CONFIG || {};
+  var configured = cfg.url && cfg.anonKey && cfg.url.indexOf("YOUR-") === -1 && cfg.anonKey.indexOf("YOUR-") === -1;
+  var sb = null;
+  if (configured && window.supabase) sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+
+  // ---------- state ----------
+  var session = null;          // supabase auth session, or null
+  var myCoach = null;          // row from coaches table for the logged-in user
+  var data = { levels:[], skills:[], swimmers:[], swimmerSkills:[], coaches:[] };
+  var view = { name:"list", id:null };   // "list" | "swimmer" | "levels" | "login"
+  var loginError = "";
+
+  function canEdit(){ return !!session; }
+
+  // ---------- data helpers ----------
+  function levelById(id){ return data.levels.find(function(l){ return l.id === id; }) || null; }
+  function skillsForLevel(levelId){
+    return data.skills.filter(function(s){ return s.level_id === levelId; })
+      .sort(function(a,b){ return a.sort_order - b.sort_order || a.id - b.id; });
+  }
+  function sortedLevels(){ return data.levels.slice().sort(function(a,b){ return a.sort_order - b.sort_order || a.id - b.id; }); }
+  function nextLevelOf(level){
+    if (!level) return null;
+    var after = sortedLevels().filter(function(l){ return l.sort_order > level.sort_order; });
+    return after.length ? after[0] : null;
+  }
+  function ss(swimmerId, skillId){
+    return data.swimmerSkills.find(function(x){ return x.swimmer_id === swimmerId && x.skill_id === skillId; }) || null;
+  }
+  function levelProgress(swimmerId, levelId){
+    var sks = skillsForLevel(levelId), done = 0;
+    sks.forEach(function(s){ var r = ss(swimmerId, s.id); if (r && r.done) done++; });
+    return { done: done, total: sks.length };
+  }
+  function coachName(uuid){
+    if (!uuid) return "a coach";
+    var c = data.coaches.find(function(x){ return x.id === uuid; });
+    return c ? c.display_name : "a coach";
+  }
+  function swimmerById(id){ return data.swimmers.find(function(s){ return s.id === id; }) || null; }
+
+  // ---------- supabase calls ----------
+  async function loadAll(){
+    if (!sb) return;
+    var res = await Promise.all([
+      sb.from("levels").select("*"),
+      sb.from("skills").select("*"),
+      sb.from("swimmers").select("*"),
+      sb.from("swimmer_skills").select("*"),
+      sb.from("coaches").select("*")
+    ]);
+    var firstErr = res.find(function(r){ return r.error; });
+    if (firstErr){ throw firstErr.error; }
+    data.levels = res[0].data || [];
+    data.skills = res[1].data || [];
+    data.swimmers = (res[2].data || []).sort(function(a,b){ return a.name.localeCompare(b.name); });
+    data.swimmerSkills = res[3].data || [];
+    data.coaches = res[4].data || [];
+    if (session) myCoach = data.coaches.find(function(c){ return c.id === session.user.id; }) || null;
+  }
+
+  var refreshing = false;
+  async function refresh(){
+    if (!sb || refreshing) return;
+    // don't yank the page out from under someone who is typing
+    var ae = document.activeElement;
+    if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) return;
+    refreshing = true;
+    try{ await loadAll(); render(); }
+    catch(e){ console.warn("refresh failed", e); }
+    finally{ refreshing = false; }
+  }
+
+  async function mutate(promiseFactory){
+    if (!canEdit()){ alert("Log in as a coach to make changes."); return false; }
+    try{
+      var r = await promiseFactory();
+      if (r && r.error) throw r.error;
+      await loadAll();
+      render();
+      return r;
+    }catch(e){
+      alert("Couldn't save: " + (e.message || e));
+      return false;
+    }
+  }
+
+  // swimmers
+  async function addSwimmer(name, levelId){
+    var r = await mutate(function(){
+      return sb.from("swimmers").insert({ name: name, current_level_id: levelId || null }).select().single();
+    });
+    if (r && r.data){ view = { name:"swimmer", id: r.data.id }; render(); }
+  }
+  function renameSwimmer(id, name){ return mutate(function(){ return sb.from("swimmers").update({ name:name }).eq("id", id); }); }
+  function setSwimmerLevel(id, levelId){ return mutate(function(){ return sb.from("swimmers").update({ current_level_id: levelId || null }).eq("id", id); }); }
+  function deleteSwimmer(id){ return mutate(function(){ return sb.from("swimmers").delete().eq("id", id); }); }
+  function saveNote(id, text){
+    return mutate(function(){ return sb.from("swimmers").update({ note: text, note_updated_at: new Date().toISOString() }).eq("id", id); });
+  }
+  async function toggleSkill(swimmerId, skillId, done){
+    return mutate(function(){
+      return sb.from("swimmer_skills").upsert({
+        swimmer_id: swimmerId, skill_id: skillId, done: done,
+        done_at: done ? new Date().toISOString() : null,
+        done_by: done ? session.user.id : null,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "swimmer_id,skill_id" });
+    });
+  }
+  async function promote(swimmerId){
+    var sw = swimmerById(swimmerId); if (!sw) return;
+    var nl = nextLevelOf(levelById(sw.current_level_id));
+    if (!nl){ alert("Already at the top level."); return; }
+    if (!confirm("Move " + sw.name + " up to " + nl.name + "?")) return;
+    await mutate(function(){ return sb.from("swimmers").update({ current_level_id: nl.id }).eq("id", swimmerId); });
+  }
+
+  // levels & skills
+  function addLevel(){
+    var nm = prompt("New level name:"); if (!nm) return;
+    var max = data.levels.reduce(function(m,l){ return Math.max(m, l.sort_order); }, 0);
+    return mutate(function(){ return sb.from("levels").insert({ name: nm.trim(), sort_order: max + 1 }); });
+  }
+  function renameLevel(id, name){ return mutate(function(){ return sb.from("levels").update({ name:name }).eq("id", id); }); }
+  function deleteLevel(id){
+    var l = levelById(id);
+    if (!confirm("Delete level \"" + (l&&l.name) + "\"?\nIts skills and every swimmer's check-offs for them are removed. Swimmers on this level become unassigned.")) return;
+    return mutate(function(){ return sb.from("levels").delete().eq("id", id); });
+  }
+  async function moveLevel(id, dir){
+    var ls = sortedLevels(); var i = ls.findIndex(function(l){ return l.id === id; });
+    var j = i + dir; if (j < 0 || j >= ls.length) return;
+    var a = ls[i], b = ls[j];
+    await mutate(function(){
+      return Promise.all([
+        sb.from("levels").update({ sort_order: b.sort_order }).eq("id", a.id),
+        sb.from("levels").update({ sort_order: a.sort_order }).eq("id", b.id)
+      ]).then(function(rs){ var e = rs.find(function(r){return r.error;}); return e || {error:null}; });
+    });
+  }
+  function addSkill(levelId){
+    var nm = prompt("New skill for this level:"); if (!nm) return;
+    var sks = skillsForLevel(levelId);
+    var max = sks.reduce(function(m,s){ return Math.max(m, s.sort_order); }, 0);
+    return mutate(function(){ return sb.from("skills").insert({ level_id: levelId, name: nm.trim(), sort_order: max + 1 }); });
+  }
+  function renameSkill(id, name){ return mutate(function(){ return sb.from("skills").update({ name:name }).eq("id", id); }); }
+  function deleteSkill(id){
+    if (!confirm("Delete this skill?\nEvery swimmer's check-off for it is removed.")) return;
+    return mutate(function(){ return sb.from("skills").delete().eq("id", id); });
+  }
+  async function moveSkill(id, dir){
+    var s = data.skills.find(function(x){ return x.id === id; }); if (!s) return;
+    var sks = skillsForLevel(s.level_id); var i = sks.findIndex(function(x){ return x.id === id; });
+    var j = i + dir; if (j < 0 || j >= sks.length) return;
+    var a = sks[i], b = sks[j];
+    await mutate(function(){
+      return Promise.all([
+        sb.from("skills").update({ sort_order: b.sort_order }).eq("id", a.id),
+        sb.from("skills").update({ sort_order: a.sort_order }).eq("id", b.id)
+      ]).then(function(rs){ var e = rs.find(function(r){return r.error;}); return e || {error:null}; });
+    });
+  }
+
+  // ---------- auth ----------
+  async function signIn(email, password){
+    loginError = "";
+    var r = await sb.auth.signInWithPassword({ email: email.trim(), password: password });
+    if (r.error){ loginError = r.error.message; render(); return; }
+    // session change handler will reload & render
+  }
+  async function signOut(){ await sb.auth.signOut(); }
+  async function saveMyName(name){
+    if (!session) return;
+    var r = await sb.from("coaches").upsert({ id: session.user.id, display_name: name.trim() }, { onConflict:"id" }).select().single();
+    if (r.error){ alert(r.error.message); return; }
+    myCoach = r.data;
+    await loadAll(); render();
+  }
+
+  // ---------- render: header user area ----------
+  function renderWho(){
+    clear(WHO);
+    if (!sb){ return; }
+    if (session){
+      WHO.append(
+        h("span",{class:"small muted",style:{marginRight:"8px"}}, (myCoach ? myCoach.display_name : session.user.email)),
+        h("button",{class:"ghost small", onclick: signOut }, "Log out")
+      );
+    } else {
+      WHO.append(
+        h("span",{class:"tag muted",style:{marginRight:"8px"}},"view only"),
+        h("button",{class:"small", onclick:function(){ loginError=""; view={name:"login"}; render(); } }, "Coach log in")
+      );
+    }
+  }
+
+  // ---------- render ----------
+  function render(){
+    renderWho();
+    clear(APP);
+
+    if (!configured){
+      APP.append(h("div",{class:"card stack"},
+        h("h2",null,"Almost there — needs setup"),
+        h("p",{class:"muted"},"This dashboard isn't connected to its database yet. Open ", h("b",null,"config.js"),
+          " and fill in your Supabase project URL and anon key (see ", h("b",null,"SETUP.md"), ")."),
+      ));
+      return;
+    }
+    if (!window.supabase){
+      APP.append(h("div",{class:"card"}, h("p",null,"Couldn't load the database library. Check your internet connection and reload.")));
+      return;
+    }
+
+    if (view.name === "login"){ return renderLogin(); }
+
+    // coach logged in but hasn't set their display name yet
+    if (session && !myCoach){ return renderNamePrompt(); }
+
+    if (view.name === "swimmer"){ return renderSwimmer(view.id); }
+    if (view.name === "levels"){ return renderLevels(); }
+    return renderList();
+  }
+
+  function renderLogin(){
+    var email = h("input",{type:"email",placeholder:"coach email",autocomplete:"username"});
+    var pass = h("input",{type:"password",placeholder:"password",autocomplete:"current-password"});
+    function go(){ signIn(email.value, pass.value); }
+    APP.append(h("div",{class:"card stack"},
+      h("h2",null,"Coach log in"),
+      h("p",{class:"muted small"},"Only coaches need this. Anyone can view the dashboard without logging in."),
+      email, pass,
+      loginError ? h("div",{class:"err"}, loginError) : null,
+      h("div",{class:"row"},
+        h("button",{class:"primary", onclick:go },"Log in"),
+        h("button",{class:"ghost", onclick:function(){ view={name:"list"}; render(); } },"Cancel")
+      )
+    ));
+    pass.addEventListener("keydown",function(e){ if(e.key==="Enter") go(); });
+    setTimeout(function(){ email.focus(); },0);
+  }
+
+  function renderNamePrompt(){
+    var inp = h("input",{type:"text",placeholder:"e.g. Alex",value: session.user.email ? session.user.email.split("@")[0] : ""});
+    function go(){ if (inp.value.trim()) saveMyName(inp.value); }
+    APP.append(h("div",{class:"card stack"},
+      h("h2",null,"Welcome!"),
+      h("p",{class:"muted"},"What name should show next to skills you check off?"),
+      inp,
+      h("div",{class:"row"}, h("button",{class:"primary", onclick:go },"Save"), h("button",{class:"ghost", onclick:signOut },"Log out"))
+    ));
+    inp.addEventListener("keydown",function(e){ if(e.key==="Enter") go(); });
+    setTimeout(function(){ inp.focus(); inp.select(); },0);
+  }
+
+  // ----- list view -----
+  var addingSwimmer = false;
+  function renderList(){
+    var edit = canEdit();
+
+    var top = h("div",{class:"row wrap",style:{marginBottom:"6px"}},
+      h("div",{style:{flex:"1"}}, h("h2",{style:{margin:"0"}},"Swimmers"),
+        h("div",{class:"tiny muted"}, data.swimmers.length + " swimmer" + (data.swimmers.length===1?"":"s"))),
+      edit ? h("button",{class:"primary small", onclick:function(){ addingSwimmer=!addingSwimmer; render(); } }, addingSwimmer?"Close":"+ Add swimmer") : null,
+      edit ? h("button",{class:"ghost small", onclick:function(){ view={name:"levels"}; render(); } },"Levels & skills") : null
+    );
+    APP.append(top);
+
+    if (edit && addingSwimmer){
+      var nm = h("input",{type:"text",placeholder:"Swimmer name",style:{flex:"1"}});
+      var sel = h("select", null, h("option",{value:""},"— pick level —"),
+        sortedLevels().map(function(l){ return h("option",{value:String(l.id)}, l.name); }));
+      function add(){ if (!nm.value.trim()) { nm.focus(); return; } addingSwimmer=false; addSwimmer(nm.value.trim(), sel.value ? Number(sel.value) : null); }
+      APP.append(h("div",{class:"card"},
+        h("div",{class:"row wrap"}, nm, sel, h("button",{class:"primary", onclick:add },"Add")),
+        h("div",{class:"tiny muted",style:{marginTop:"6px"}},"You can change the level later.")
+      ));
+      nm.addEventListener("keydown",function(e){ if(e.key==="Enter") add(); });
+      setTimeout(function(){ nm.focus(); },0);
+    }
+
+    if (!data.swimmers.length){
+      APP.append(h("div",{class:"empty"}, edit ? "No swimmers yet — add your first one above." : "No swimmers yet."));
+      return;
+    }
+
+    // group by level (in level order), then an "Unassigned" bucket
+    var groups = sortedLevels().map(function(l){
+      return { level:l, swimmers: data.swimmers.filter(function(s){ return s.current_level_id === l.id; }) };
+    });
+    var unassigned = data.swimmers.filter(function(s){ return !s.current_level_id || !levelById(s.current_level_id); });
+    if (unassigned.length) groups.push({ level:null, swimmers: unassigned });
+
+    groups.forEach(function(g){
+      if (!g.swimmers.length) return;
+      APP.append(h("div",{class:"section-label"}, g.level ? g.level.name : "Unassigned"));
+      g.swimmers.forEach(function(sw){
+        var p = g.level ? levelProgress(sw.id, g.level.id) : {done:0,total:0};
+        var pct = p.total ? Math.round(100*p.done/p.total) : 0;
+        var full = p.total>0 && p.done===p.total;
+        APP.append(h("div",{class:"swimmer-row", onclick:function(){ view={name:"swimmer",id:sw.id}; render(); } },
+          h("span",{class:"nm"}, sw.name),
+          g.level ? h("span",{class:"progress"+(full?" full":"")}, h("span",{style:{width:pct+"%"}})) : null,
+          h("span",{class:"pill"}, g.level ? (p.done+"/"+p.total) : "no level"),
+          full ? h("span",{class:"pill",style:{background:"var(--good-bg)",color:"var(--good)"}}, "ready ✓") : null
+        ));
+      });
+    });
+  }
+
+  // ----- swimmer detail -----
+  var noteDraft = {};   // swimmerId -> unsaved text
+  function renderSwimmer(id){
+    var sw = swimmerById(id);
+    if (!sw){
+      APP.append(h("a",{class:"link", onclick:function(){ view={name:"list"}; render(); } },"← All swimmers"),
+        h("div",{class:"empty"},"That swimmer no longer exists."));
+      return;
+    }
+    var edit = canEdit();
+    var lvl = levelById(sw.current_level_id);
+    var nl = nextLevelOf(lvl);
+
+    APP.append(h("a",{class:"link", onclick:function(){ view={name:"list"}; render(); } },"← All swimmers"));
+
+    // --- header card ---
+    var head = h("div",{class:"card stack"});
+    var titleRow = h("div",{class:"row wrap"});
+    var nameEl = h("h2",{style:{flex:"1",minWidth:"160px"}}, sw.name);
+    titleRow.append(nameEl);
+    if (edit){
+      titleRow.append(
+        h("button",{class:"ghost small", onclick:function(){
+          var n = prompt("Rename swimmer:", sw.name); if (n && n.trim() && n.trim()!==sw.name) renameSwimmer(id, n.trim());
+        }},"Rename"),
+        h("button",{class:"danger small", onclick:function(){
+          if (confirm("Delete "+sw.name+" and all their progress? This can't be undone.")){ deleteSwimmer(id); view={name:"list"}; }
+        }},"Delete")
+      );
+    }
+    head.append(titleRow);
+
+    // level row
+    if (edit){
+      var lsel = h("select", null,
+        h("option",{value:""},"— no level —"),
+        sortedLevels().map(function(l){ return h("option", Object.assign({value:String(l.id)}, l.id===sw.current_level_id?{selected:true}:{}), l.name); }));
+      lsel.addEventListener("change", function(){ setSwimmerLevel(id, lsel.value?Number(lsel.value):null); });
+      head.append(h("div",{class:"row wrap"}, h("span",{class:"small muted"},"Level:"), lsel));
+    } else {
+      head.append(h("div",{class:"small muted"}, "Level: " + (lvl ? lvl.name : "not assigned")));
+    }
+    APP.append(head);
+
+    if (!lvl){
+      APP.append(h("div",{class:"banner"}, edit ? "Pick a level above to start the checklist." : "No level assigned yet."));
+    } else {
+      // --- previous levels summary (history feel) ---
+      var prior = sortedLevels().filter(function(l){ return l.sort_order < lvl.sort_order; });
+      if (prior.length){
+        var pc = h("div",{class:"card"});
+        pc.append(h("div",{class:"section-label",style:{margin:"0 0 6px"}},"Earlier levels"));
+        prior.forEach(function(l){
+          var p = levelProgress(id, l.id);
+          pc.append(h("div",{class:"row small",style:{padding:"3px 0"}},
+            h("span",{style:{flex:"1"}}, l.name),
+            h("span",{class:"pill"+(p.total>0&&p.done===p.total?"":""),style:(p.total>0&&p.done===p.total)?{background:"var(--good-bg)",color:"var(--good)"}:{}}, p.done+"/"+p.total)
+          ));
+        });
+        APP.append(pc);
+      }
+
+      // --- current level checklist ---
+      var sks = skillsForLevel(lvl.id);
+      var prog = levelProgress(id, lvl.id);
+      var pct = prog.total ? Math.round(100*prog.done/prog.total) : 0;
+      var allDone = prog.total>0 && prog.done===prog.total;
+
+      var cc = h("div",{class:"card"});
+      cc.append(h("div",{class:"row wrap",style:{marginBottom:"8px"}},
+        h("div",{style:{flex:"1"}}, h("b",null, lvl.name + " checklist"),
+          h("div",{class:"tiny muted"}, prog.done + " of " + prog.total + " done")),
+        h("span",{class:"progress"+(allDone?" full":""),style:{maxWidth:"140px"}}, h("span",{style:{width:pct+"%"}}))
+      ));
+      if (!sks.length){
+        cc.append(h("div",{class:"muted small"}, "This level has no skills yet" + (edit ? " — add some in “Levels & skills”." : ".")));
+      }
+      sks.forEach(function(sk){
+        var r = ss(id, sk.id);
+        var done = !!(r && r.done);
+        var box = h("input", Object.assign({type:"checkbox"}, done?{checked:true}:{}, edit?{}:{disabled:true}));
+        box.addEventListener("change", function(){ toggleSkill(id, sk.id, box.checked); });
+        var lbl = h("div",{class:"lbl"}, h("div",null, sk.name));
+        if (done){
+          lbl.append(h("div",{class:"meta"}, "✓ " + (r.done_at ? fmtDate(r.done_at) : "done") + " · " + coachName(r.done_by)));
+        }
+        cc.append(h("label",{class:"check"+(done?" done":"")}, box, lbl));
+      });
+      APP.append(cc);
+
+      // --- promote / top-level ---
+      if (allDone){
+        if (nl){
+          APP.append(h("div",{class:"card center stack"},
+            h("div",null, h("b",null,"All skills done!")),
+            edit ? h("button",{class:"good", onclick:function(){ promote(id); } }, "Move up to " + nl.name + " →")
+                 : h("div",{class:"small muted"},"Ready to move up to " + nl.name + ".")
+          ));
+        } else {
+          APP.append(h("div",{class:"card center"}, h("b",null,"🎉 Top level complete!")));
+        }
+      }
+    }
+
+    // --- note ---
+    var nc = h("div",{class:"card stack"});
+    nc.append(h("div",{class:"section-label",style:{margin:"0"}},"Note"));
+    var hasDraft = Object.prototype.hasOwnProperty.call(noteDraft, id);
+    var ta = h("textarea", Object.assign({placeholder: edit ? "e.g. nervous in the deep end, work on breathing timing…" : "(no note)"}, edit?{}:{readonly:true}));
+    ta.value = hasDraft ? noteDraft[id] : (sw.note || "");
+    var saveBtn = h("button",{class:"primary small", style:{display: (hasDraft && noteDraft[id] !== (sw.note||"")) ? "" : "none"}, onclick:function(){
+      saveNote(id, ta.value); delete noteDraft[id];
+    }},"Save note");
+    if (edit){
+      ta.addEventListener("input", function(){
+        noteDraft[id] = ta.value;
+        saveBtn.style.display = (ta.value !== (sw.note||"")) ? "" : "none";
+      });
+    }
+    nc.append(ta);
+    nc.append(h("div",{class:"row"}, saveBtn,
+      sw.note_updated_at ? h("span",{class:"tiny muted"}, "updated " + fmtDate(sw.note_updated_at)) : null));
+    APP.append(nc);
+  }
+
+  // ----- levels & skills editor -----
+  function renderLevels(){
+    APP.append(h("a",{class:"link", onclick:function(){ view={name:"list"}; render(); } },"← All swimmers"));
+    APP.append(h("div",{class:"row wrap",style:{margin:"4px 0 6px"}},
+      h("h2",{style:{flex:"1",margin:"0"}},"Levels & skills"),
+      h("button",{class:"primary small", onclick:addLevel },"+ Add level")
+    ));
+    APP.append(h("div",{class:"banner small"}, "Edits here apply to everyone immediately. Changing a skill's name is safe; deleting a skill or level removes related check-offs."));
+
+    var ls = sortedLevels();
+    if (!ls.length){ APP.append(h("div",{class:"empty"},"No levels yet — add one.")); return; }
+
+    ls.forEach(function(l, li){
+      var card = h("div",{class:"card"});
+      // level header
+      var nameInp = h("input",{type:"text", value:l.name, style:{flex:"1",fontWeight:"600"}});
+      nameInp.addEventListener("change", function(){ if (nameInp.value.trim() && nameInp.value.trim()!==l.name) renameLevel(l.id, nameInp.value.trim()); });
+      card.append(h("div",{class:"row wrap",style:{marginBottom:"6px"}},
+        nameInp,
+        h("button",{class:"ghost small", title:"Move up", disabled: li===0, onclick:function(){ moveLevel(l.id,-1); } },"↑"),
+        h("button",{class:"ghost small", title:"Move down", disabled: li===ls.length-1, onclick:function(){ moveLevel(l.id, 1); } },"↓"),
+        h("button",{class:"danger small", onclick:function(){ deleteLevel(l.id); } },"Delete level")
+      ));
+      // skills
+      var sks = skillsForLevel(l.id);
+      sks.forEach(function(s, si){
+        var si_inp = h("input",{type:"text", value:s.name});
+        si_inp.addEventListener("change", function(){ if (si_inp.value.trim() && si_inp.value.trim()!==s.name) renameSkill(s.id, si_inp.value.trim()); });
+        card.append(h("div",{class:"editline"},
+          si_inp,
+          h("button",{class:"ghost small", disabled: si===0, onclick:function(){ moveSkill(s.id,-1); } },"↑"),
+          h("button",{class:"ghost small", disabled: si===sks.length-1, onclick:function(){ moveSkill(s.id, 1); } },"↓"),
+          h("button",{class:"danger small", onclick:function(){ deleteSkill(s.id); } },"✕")
+        ));
+      });
+      if (!sks.length) card.append(h("div",{class:"muted small",style:{padding:"4px 0"}},"No skills in this level yet."));
+      card.append(h("div",{style:{marginTop:"8px"}}, h("button",{class:"small", onclick:function(){ addSkill(l.id); } },"+ Add skill")));
+      APP.append(card);
+    });
+  }
+
+  // ---------- boot ----------
+  async function boot(){
+    if (!configured || !window.supabase){ render(); return; }
+    APP.append(h("div",{class:"empty"},"Loading…"));
+
+    // current session
+    var sres = await sb.auth.getSession();
+    session = (sres.data && sres.data.session) || null;
+
+    sb.auth.onAuthStateChange(function(_event, newSession){
+      session = newSession || null;
+      myCoach = null;
+      if (view.name === "login") view = { name:"list" };
+      loadAll().then(render).catch(function(e){ console.warn(e); render(); });
+    });
+
+    try{ await loadAll(); }
+    catch(e){
+      clear(APP);
+      APP.append(h("div",{class:"card"}, h("p",null,"Couldn't reach the database: " + (e.message||e)),
+        h("button",{class:"primary", onclick:function(){ boot(); }},"Retry")));
+      return;
+    }
+    render();
+
+    // stay fresh: on window focus, and on live changes from other devices
+    window.addEventListener("focus", refresh);
+    try{
+      sb.channel("swim-changes")
+        .on("postgres_changes", { event:"*", schema:"public" }, debounce(refresh, 500))
+        .subscribe();
+    }catch(e){ /* realtime optional */ }
+  }
+
+  boot();
+})();
+</script>
+<script>
+  // Installable-app service worker (no-op on file://; only runs over https).
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+  }
+</script>
+</body>
+</html>
