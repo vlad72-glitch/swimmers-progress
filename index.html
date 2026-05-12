@@ -431,8 +431,7 @@
     APP.append(h("div",{class:"row wrap",style:{marginBottom:"6px",gap:"10px"}},
       h("div",{style:{flex:"1"}}, h("h2",{style:{margin:"0"}},"Swimmers"),
         h("div",{class:"tiny muted"}, data.swimmers.length + " swimmer" + (data.swimmers.length===1?"":"s"))),
-      edit ? h("button",{class:"primary big", onclick:function(){ addingSwimmer=!addingSwimmer; render(); } }, addingSwimmer?"Close":"+ Add swimmer") : null,
-      edit ? h("button",{class:"ghost", onclick:function(){ nav({name:"levels"}); } },"Levels & skills") : null
+      edit ? h("button",{class:"primary big", onclick:function(){ addingSwimmer=!addingSwimmer; render(); } }, addingSwimmer?"Close":"+ Add swimmer") : null
     ));
 
     if (edit && addingSwimmer){
@@ -535,7 +534,7 @@
         h("span",{class:"progress"+(allDone?" full":""),style:{maxWidth:"140px"}}, h("span",{style:{width:pct+"%"}}))
       ));
       if (!sks.length){
-        cc.append(h("div",{class:"muted small"}, "This level has no skills yet" + (edit ? " — add some in “Levels & skills”." : ".")));
+        cc.append(h("div",{class:"muted small"}, "This level has no skills set up yet."));
       }
       sks.forEach(function(sk){
         var r = ss(id, sk.id);
