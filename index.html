@@ -496,12 +496,17 @@
 
     APP.append(h("div",{class:"backlink", onclick:function(){ nav({name:"list"}); } },"← All swimmers"));
 
-    // --- compact header card ---
-    var head = h("div",{class:"card tight"});
-    var topRow = h("div",{class:"row wrap",style:{gap:"8px"}});
-    topRow.append(h("h2",{style:{flex:"1",minWidth:"130px",fontSize:"1.1rem",margin:"0"}}, sw.name));
+    // --- header: name + level on one tight line (no big box) ---
+    var head = h("div",{style:{margin:"0 2px 16px"}});
+    var row1 = h("div",{class:"row wrap",style:{gap:"8px 10px"}});
+    row1.append(h("h2",{style:{fontSize:"1.25rem",margin:"0"}}, sw.name));
     if (edit){
-      topRow.append(
+      var lsel = h("select",{class:"small"}, h("option",{value:""},"— no level —"),
+        sortedLevels().map(function(l){ return h("option",{value:String(l.id)}, l.name); }));
+      lsel.value = sw.current_level_id ? String(sw.current_level_id) : "";
+      lsel.addEventListener("change", function(){ setSwimmerLevel(id, lsel.value?Number(lsel.value):null); });
+      row1.append(
+        h("span",{class:"lvl-chip"}, h("span",{class:"bar",style:{background:st.bar}})), lsel,
         h("button",{class:"ghost small", onclick:function(){
           var n = prompt("Rename swimmer:", sw.name); if (n && n.trim() && n.trim()!==sw.name) renameSwimmer(id, n.trim());
         }},"Rename"),
@@ -509,23 +514,14 @@
           if (confirm("Delete "+sw.name+" and all their progress? This can't be undone.")){ deleteSwimmer(id); nav({name:"list"}); }
         }},"Delete")
       );
-    }
-    head.append(topRow);
-    var lvlLine = h("div",{class:"row wrap",style:{marginTop:"7px",gap:"8px"}}, h("span",{class:"small muted"},"Level"));
-    if (edit){
-      var lsel = h("select",{class:"small"}, h("option",{value:""},"— none —"),
-        sortedLevels().map(function(l){ return h("option",{value:String(l.id)}, l.name); }));
-      lsel.value = sw.current_level_id ? String(sw.current_level_id) : "";
-      lsel.addEventListener("change", function(){ setSwimmerLevel(id, lsel.value?Number(lsel.value):null); });
-      lvlLine.append(h("span",{class:"lvl-chip"}, h("span",{class:"bar",style:{background:st.bar}})), lsel);
     } else {
-      lvlLine.append(h("span",{class:"lvl-chip"}, h("span",{class:"bar",style:{background:st.bar}}), h("span",{style:{color:st.ink}}, lvl ? lvl.name : "not assigned")));
+      row1.append(h("span",{class:"lvl-chip"}, h("span",{class:"bar",style:{background:st.bar}}), h("span",{style:{color:st.ink}}, lvl ? lvl.name : "not assigned")));
     }
-    head.append(lvlLine);
+    head.append(row1);
     APP.append(head);
 
     if (!lvl){
-      APP.append(h("div",{class:"banner"}, edit ? "Pick a level above to start the checklist." : "No level assigned yet."));
+      APP.append(h("div",{class:"banner"}, edit ? "Pick a level above to start tracking progress." : "No level assigned yet."));
     } else {
       var sks = skillsForLevel(lvl.id);
       var prog = levelProgress(id, lvl.id);
@@ -534,7 +530,7 @@
 
       var cc = h("div",{class:"card"});
       cc.append(h("div",{class:"row wrap",style:{marginBottom:"8px"}},
-        h("div",{style:{flex:"1"}}, h("b",{style:{color:st.ink}}, lvl.name + " checklist"),
+        h("div",{style:{flex:"1"}}, h("b",{style:{color:st.ink}}, lvl.name + " progress"),
           h("div",{class:"tiny muted"}, prog.done + " of " + prog.total + " done")),
         h("span",{class:"progress"+(allDone?" full":""),style:{maxWidth:"140px"}}, h("span",{style:{width:pct+"%"}}))
       ));
